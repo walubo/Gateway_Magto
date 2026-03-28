@@ -1,5 +1,16 @@
 <?php
 
+/*
+|--------------------------------------------------------------------------
+| Lumen Helper Fix for Passport
+|--------------------------------------------------------------------------
+*/
+if (!function_exists('config_path')) {
+    function config_path($path = '') {
+        return base_path('config' . ($path ? DIRECTORY_SEPARATOR . $path : $path));
+    }
+}
+
 require_once __DIR__.'/../vendor/autoload.php';
 
 (new Laravel\Lumen\Bootstrap\LoadEnvironmentVariables(
@@ -44,7 +55,31 @@ $app->singleton(
 */
 
 $app->configure('app');
-$app->configure('services'); // This allows the Gateway to use your Site1 and Site2 URLs
+$app->configure('auth');
+$app->configure('services');
+
+/*
+|--------------------------------------------------------------------------
+| Register Middleware
+|--------------------------------------------------------------------------
+*/
+
+$app->routeMiddleware([
+    'auth' => App\Http\Middleware\Authenticate::class,
+]);
+
+/*
+|--------------------------------------------------------------------------
+| Register Service Providers
+|--------------------------------------------------------------------------
+*/
+
+$app->register(App\Providers\AppServiceProvider::class);
+$app->register(App\Providers\AuthServiceProvider::class);
+
+// Passport Configuration
+$app->register(Laravel\Passport\PassportServiceProvider::class);
+\Laravel\Passport\Passport::ignoreRoutes();
 
 /*
 |--------------------------------------------------------------------------
