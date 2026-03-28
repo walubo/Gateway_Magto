@@ -2,30 +2,24 @@
 
 /** @var \Laravel\Lumen\Routing\Router $router */
 
-/*
-|--------------------------------------------------------------------------
-| Application Routes
-|--------------------------------------------------------------------------
-|
-| Here is where you can register all of the routes for an application.
-| It is a breeze. Simply tell Lumen the URIs it should respond to
-| and give it the Closure to call when that URI is requested.
-|
-*/
-
 $router->get('/', function () use ($router) {
     return $router->app->version();
 });
 
-// unsecure routes 
-$router->group(['prefix' => 'api'], function () use ($router) {
-    $router->get('/users1',['uses' => 'UserController@getUsers']);
-});
+// --- Routes for SITE 1 (Port 8000) ---
+$router->get('/users1', 'UserController@getUsers1');    // Get all from Site 1
+$router->post('/users1', 'UserController@addUser1');   // Add to Site 1
+$router->get('/users1/{id}', 'UserController@show1');  // Get one from Site 1
+$router->put('/users1/{id}', 'UserController@update1');
+$router->delete('/users1/{id}', 'UserController@delete1');
 
-// more simple routes 
+// --- Routes for SITE 2 (Port 8001) ---
+$router->get('/users2', 'UserController@getUsers2');    // Get all from Site 2
+$router->post('/users2', 'UserController@addUser2');   // Add to Site 2
+$router->get('/users2/{id}', 'UserController@show2');
+$router->put('/users2/{id}', 'UserController@update2');
+$router->delete('/users2/{id}', 'UserController@delete2');
+
+// Existing simple routes (if you are still using them)
 $router->get('/users', 'UserController@index');
 $router->post('/users', 'UserController@add');
-$router->get('/users/{id}', 'UserController@show');
-$router->put('/users/{id}', 'UserController@update');
-$router->patch('/users/{id}', 'UserController@update');
-$router->delete('/users/{id}', 'UserController@delete');

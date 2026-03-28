@@ -2,99 +2,65 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use App\Traits\ApiResponser;
+use App\Services\User1Service;
+use App\Services\User2Service;
 
 class UserController extends Controller
 {
     use ApiResponser;
-    
-    private $request;
 
-    public function __construct(Request $request)
-    {
-        $this->request = $request;
-    }
+    public $user1Service;
+    public $user2Service;
 
-    //Old code
-    /*public function getUsers()
+    public function __construct(User1Service $user1Service, User2Service $user2Service)
     {
-        $users = User::all();
-        return response()->json($users,200);
-    }*/
-    
-    //Get all users
-    public function index()
-    {
-        $users = User::all();
-        return $this->successResponse($users);
+        $this->user1Service = $user1Service;
+        $this->user2Service = $user2Service;
     }
 
     /**
-     * Create a new user
+     * Helper to decode service response and fix the "Double Data" issue
      */
-    public function add(Request $request)
+    private function serviceResponse($serviceData, $code = Response::HTTP_OK)
     {
-        $rules = [
-            'username' => 'required|max:20',
-            'password' => 'required|max:20',
-            'gender'   => 'required|in:Male,Female',
-        ];
-
-        $this->validate($request, $rules);
+        $decoded = json_decode($serviceData, true);
         
-        $user = User::create($request->all());
-        
-        return $this->successResponse($user, Response::HTTP_CREATED);
+        // This removes the extra "data" wrapper if it exists
+        $finalData = isset($decoded['data']) ? $decoded['data'] : $decoded;
+
+        return $this->successResponse($finalData, $code);
     }
 
     /**
-     * Obtain and show one user
+     * --- SITE 1 METHODS (Port 8000) ---
      */
-public function show($id)
-{
-    // If ID is not found, the Handler we just setup will 
-    // catch the error and return your custom JSON automatically.
-    $user = User::findOrFail($id); 
-    return $this->successResponse($user);
-}
-    /**
-     * Update an existing user
-     */
-    public function update(Request $request, $id)
-    {
-        $rules = [
-            'username' => 'max:20',
-            'password' => 'max:20',
-            'gender'   => 'in:Male,Female',
-        ];
-
-        $this->validate($request, $rules);
-
-        $user = User::findOrFail($id);
-        $user->fill($request->all());
-
-        if ($user->isClean()) {
-            return $this->errorResponse(
-                'At least one value must change', 
-                Response::HTTP_UNPROCESSABLE_ENTITY
-            );
-        }
-
-        $user->save();
-        return $this->successResponse($user);
+    public function getUsers1()             { return $this->serviceResponse($this->user1Service->obtainUsers1()); }
+    public function show1($id)              { return $this->serviceResponse($this->user1Service->obtainUser1($id)); }
+    public function delete1($id)            { return $this->serviceResponse($this->user1Service->deleteUser1($id)); }
+    public function addUser1(Request $request) 
+    { 
+        return $this->serviceResponse($this->user1Service->createUser1($request->all()), Response::HTTP_CREATED); 
+    }
+    public function update1(Request $request, $id) 
+    { 
+        return $this->serviceResponse($this->user1Service->editUser1($request->all(), $id)); 
     }
 
     /**
-     * Remove an existing user
+     * --- SITE 2 METHODS (Port 8001) ---
      */
-    public function delete($id)
-    {
-        $user = User::findOrFail($id);
-        $user->delete();
-
-        return $this->successResponse($user);
+    public function getUsers2()             { return $this->serviceResponse($this->user2Service->obtainUsers2()); }
+    public function show2($id)              { return $this->serviceResponse($this->user2Service->obtainUser2($id)); }
+    public function delete2($id)            { return $this->serviceResponse($this->user2Service->deleteUser2($id)); }
+    public function addUser2(Request $request) 
+    { 
+        return $this->serviceResponse($this->user2Service->createUser2($request->all()), Response::HTTP_CREATED); 
+    }
+    public function update2(Request $request, $id) 
+    { 
+        return $this->serviceResponse($this->user2Service->editUser2($request->all(), $id)); 
     }
 }
